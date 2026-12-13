@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cursor Camp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 4l18 11-8 2-4 9z' fill='%23fff' stroke='%231e293b' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="camp-canvas"></canvas>
+
+      <!-- Minimalist Neal.fun style HUD -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-left">
+          <div class="pill brand-pill">
+            <span class="brand-icon">⛺</span>
+            <span class="brand-name">Cursor Camp</span>
+          </div>
+          <div class="pill online-pill" id="online-pill" title="Live multiplayer connection">
+            <span class="pulse-dot" id="net-dot"></span>
+            <span id="online-count">1</span>
+            <span class="pill-sub" id="online-label">live</span>
+          </div>
+          <div class="pill zone-pill" id="zone-indicator">Campground</div>
+        </div>
+
+        <div class="hud-right">
+          <button class="pill action-pill" id="btn-shells" title="Seashells collected">
+            <span>🐚</span>
+            <span id="shell-count">0/25</span>
+          </button>
+          <button class="pill action-pill" id="btn-badges" title="Open Camp Handbook (Badges)">
+            <span>🏅</span>
+            <span id="badge-count">0/9</span>
+          </button>
+          <button class="pill action-pill" id="btn-shop" title="Visit Camp Boutique Shop">
+            <span>🛍️</span>
+            <span>Shop</span>
+          </button>
+          <button class="pill action-pill" id="btn-bots" title="Toggle AI campmate bots">
+            <span>🤖</span>
+            <span id="bots-label">Bots: On</span>
+          </button>
+          <button class="pill action-pill" id="btn-profile" title="Change name & flag">
+            <span id="btn-flag">🇺🇸</span>
+            <span id="btn-name">Camper</span>
+          </button>
+          <button class="pill action-pill" id="btn-cam" title="Camera Comfort Mode: Calm keeps screen rock-steady to prevent motion sickness">
+            <span>🎥</span>
+            <span id="cam-label">Calm Cam</span>
+          </button>
+          <button class="pill action-pill" id="btn-map" title="Open/Close Camp Map (M)">
+            <span>🗺️</span>
+            <span>Map</span>
+          </button>
+          <button class="pill icon-pill" id="btn-audio" title="Toggle Sound">🔊</button>
+        </div>
+      </div>
+
+      <!-- Subtle interaction prompt near bottom -->
+      <div id="interact-hint" class="interact-hint hidden"></div>
+
+      <!-- Toggleable Landmark Minimap Overlay (opens/closes on demand!) -->
+      <div id="minimap-panel" class="minimap-panel hidden">
+        <div class="minimap-header">
+          <span>🗺️ Camp Map</span>
+          <span class="minimap-tip">Click to teleport</span>
+          <button type="button" class="minimap-close-btn" id="btn-minimap-close" title="Close Map">✕</button>
+        </div>
+        <canvas id="minimap-canvas" width="280" height="194"></canvas>
+      </div>
+
+      <!-- Floating Affection Quick Bar (Bottom-Right) -->
+      <div id="affection-bar" class="affection-bar hidden">
+        <button type="button" class="affection-btn" id="btn-love" title="Send Love Hearts (H)">💖 <span>Love</span></button>
+        <button type="button" class="affection-btn" id="btn-hug" title="Hug Nearby Camper (G)">🤗 <span>Hug</span></button>
+        <button type="button" class="affection-btn" id="btn-flower" title="Gift a Flower Bouquet (F)">💐 <span>Flower</span></button>
+      </div>
+
+      <!-- Camp Chat Panel -->
+      <div id="chat-panel" class="chat-panel hidden">
+        <div class="chat-header" id="chat-header">
+          <div class="chat-title-wrap">
+            <span>💬 Camp Chat</span>
+            <span class="chat-unread hidden" id="chat-unread">0</span>
+          </div>
+          <button class="chat-toggle-btn" id="btn-chat-toggle" title="Minimize/Expand Chat">−</button>
+        </div>
+        <div class="chat-body" id="chat-body">
+          <div class="chat-tabs" role="tablist">
+            <button type="button" class="chat-tab active" id="tab-public" role="tab" aria-selected="true">
+              <span>🌍 Public</span>
+              <span class="tab-badge hidden" id="badge-public-unread">0</span>
+            </button>
+            <button type="button" class="chat-tab" id="tab-private" role="tab" aria-selected="false">
+              <span>🔒 Private</span>
+              <span class="tab-badge hidden" id="badge-private-unread">0</span>
+            </button>
+          </div>
+
+          <div class="private-bar hidden" id="private-bar"></div>
+
+          <div class="chat-messages" id="chat-messages"></div>
+          <div class="chat-messages private-messages hidden" id="private-messages"></div>
+
+          <div class="chat-emotes" id="chat-emotes" title="Click to add emoji to your message (Double-click to quick-send!)">
+            <button type="button" class="emote-btn" data-emote="👋" title="Add 👋">👋</button>
+            <button type="button" class="emote-btn" data-emote="😂" title="Add 😂">😂</button>
+            <button type="button" class="emote-btn" data-emote="😍" title="Add 😍">😍</button>
+            <button type="button" class="emote-btn" data-emote="❤️" title="Add ❤️">❤️</button>
+            <button type="button" class="emote-btn" data-emote="🔥" title="Add 🔥">🔥</button>
+            <button type="button" class="emote-btn" data-emote="⚽" title="Add ⚽">⚽</button>
+            <button type="button" class="emote-btn" data-emote="🐚" title="Add 🐚">🐚</button>
+            <button type="button" class="emote-btn" data-emote="🎉" title="Add 🎉">🎉</button>
+            <button type="button" class="emote-btn" data-emote="🐱" title="Add 🐱">🐱</button>
+            <button type="button" class="emote-btn" data-emote="🐶" title="Add 🐶">🐶</button>
+            <button type="button" class="emote-btn" data-emote="🛝" title="Add 🛝">🛝</button>
+            <button type="button" class="emote-btn" data-emote="🍦" title="Add 🍦">🍦</button>
+            <button type="button" class="emote-btn" data-emote="💖" title="Add 💖">💖</button>
+            <button type="button" class="emote-btn" data-emote="🤗" title="Add 🤗">🤗</button>
+          </div>
+          <form class="chat-form" id="chat-form" autocomplete="off">
+            <input
+              type="text"
+              id="chat-input"
+              class="chat-input"
+              maxlength="140"
+              placeholder="Press Enter to chat publicly..."
+            />
+            <button type="submit" id="chat-send-btn" class="chat-send-btn">Send</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Toast Notifications (Badges, Shells, Discoveries) -->
+      <div id="toast-container" class="toast-container"></div>
+
+      <!-- Welcome Overlay -->
+      <div id="welcome-overlay" class="overlay welcome-overlay">
+        <div class="welcome-card">
+          <div class="welcome-badge-art">
+            <div class="camp-emblem">
+              <svg viewBox="0 0 120 120" width="92" height="92" aria-hidden="true">
+                <circle cx="60" cy="60" r="55" fill="#2d6a4f" stroke="#f4e4c1" stroke-width="5" />
+                <circle cx="60" cy="60" r="47" fill="none" stroke="#95d5b2" stroke-width="2" stroke-dasharray="5 4" />
+                <path d="M22 82 L60 32 L98 82 Z" fill="#e9c46a" stroke="#264653" stroke-width="3.5" stroke-linejoin="round" />
+                <path d="M60 32 L60 82 L75 82 Z" fill="#d4a353" />
+                <path d="M49 82 L60 56 L71 82 Z" fill="#264653" />
+                <path d="M40 24 L56 33 L49 35 L46 43 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+                <circle cx="84" cy="36" r="7" fill="#ffd166" />
+              </svg>
+            </div>
+          </div>
+          <h1 class="welcome-title">Cursor Camp</h1>
+          <p class="welcome-subtitle">
+            Welcome to summer camp! Your mouse cursor is your camper. Explore the grounds, collect seashells, earn all 9 camp badges, and hang out with campers from around the world.
+          </p>
+
+          <div class="name-picker-section">
+            <label class="flag-picker-label" for="welcome-name-input">Your Camper Name</label>
+            <input
+              id="welcome-name-input"
+              class="welcome-name-input"
+              type="text"
+              maxlength="20"
+              placeholder="Enter nickname..."
+            />
+          </div>
+
+          <div class="flag-picker-section">
+            <label class="flag-picker-label">Choose your flag tag</label>
+            <div id="welcome-flag-grid" class="flag-grid"></div>
+          </div>
+
+          <button id="btn-enter-camp" class="btn-primary btn-enter">
+            Enter Camp
+          </button>
+
+          <div class="welcome-controls-hint">
+            <span>🖱️ Move mouse to wander</span>
+            <span>•</span>
+            <span>👆 Click to interact</span>
+            <span>•</span>
+            <span>💬 Press Enter to chat</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Backdrop & Dynamic Modal Container -->
+      <div id="modal-overlay" class="overlay modal-overlay hidden">
+        <div id="modal-box" class="modal-box"></div>
+      </div>
+
+      <!-- Always-on-top Camp Cursor when hovering UI/Chat/HUD/Modals (real OS cursor stays hidden!) -->
+      <div id="ui-cursor-overlay" class="ui-cursor-overlay hidden" aria-hidden="true">
+        <svg viewBox="-3 -3 26 36" width="26" height="36">
+          <path
+            d="M0 0 L0 24 L6.2 18.6 L10.8 27.5 L14.6 25.6 L10.2 16.8 L18.5 16.8 Z"
+            fill="#ffffff"
+            stroke="#1e293b"
+            stroke-width="2.4"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
